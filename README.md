@@ -1,5 +1,8 @@
 
+
 <div align="center">
+
+<img src="amazon_banner.png" alt="Amazon UK Marketplace Banner" width="100%" style="border-radius: 10px;"/>
 
 # 📊 Amazon UK Marketplace Sales, Product & Customer Analytics
 ### End-to-End Business Intelligence & Advanced DAX Solution in Power BI
@@ -8,6 +11,8 @@
 ![DAX](https://shields.io)
 ![Data Modeling](https://shields.io)
 ![Status](https://shields.io)
+
+</div>
 
 <br>
 
