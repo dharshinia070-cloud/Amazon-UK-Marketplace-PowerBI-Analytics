@@ -1,22 +1,11 @@
-
-
 <div align="center">
 
-<img src="amazon_banner.png" alt="Amazon UK Marketplace Banner" width="100%" style="border-radius: 10px;"/>
+<img src="amazon-sales.png" alt="Amazon UK Marketplace Analytics Banner" width="100%"/>
 
 # 📊 Amazon UK Marketplace Sales, Product & Customer Analytics
 ### End-to-End Business Intelligence & Advanced DAX Solution in Power BI
 
-![Power BI](https://shields.io)
-![DAX](https://shields.io)
-![Data Modeling](https://shields.io)
-![Status](https://shields.io)
-
-</div>
-
-<br>
-
-<img src="sales%20overview.png" alt="Amazon UK Executive Sales Dashboard Preview" width="100%" style="border-radius: 10px;"/>
+**`Power BI Desktop`** • **`Advanced DAX`** • **`Star Schema Modeling`** • **`E-Commerce Analytics`**
 
 </div>
 
