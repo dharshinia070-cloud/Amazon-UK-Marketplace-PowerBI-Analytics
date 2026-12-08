@@ -1,0 +1,237 @@
+// ============================================================================
+// 1. CALCULATED TABLES (Data Modeling & Dynamic Selectors)
+// ============================================================================
+
+Calendar_Table = 
+ADDCOLUMNS(
+    CALENDAR(DATE(2026, 1, 1), DATE(2026, 10, 31)),
+    "Month_Name", FORMAT([Date], "MMM"),
+    "Month_Number", MONTH([Date]),
+    "Quarter", "Q" & FORMAT([Date], "Q"),
+    "Year", YEAR([Date])
+)
+
+Metric_Selector = 
+DATATABLE(
+    "Metric", STRING,
+    {
+        {"Revenue"},
+        {"Net Profit"},
+        {"Orders"}
+    }
+)
+
+
+// ============================================================================
+// 2. CALCULATED COLUMNS (Customer RFM Segmentation & Tenure)
+// ============================================================================
+
+Customer Tenure Months = 
+VAR FirstOrderDate = CALCULATE(MIN(orders[order_date]))
+VAR LastRefDate = DATE(2026, 10, 31)
+RETURN
+IF(
+    ISBLANK(FirstOrderDate),
+    0,
+    DATEDIFF(FirstOrderDate, LastRefDate, MONTH)
+)
+
+Customer Tier = 
+VAR Spend = CALCULATE(SUM(orders[total_revenue_gbp]))
+VAR OrdCount = CALCULATE(DISTINCTCOUNT(orders[order_id]))
+RETURN
+SWITCH(
+    TRUE(),
+    Spend >= 400 && OrdCount >= 4, "VIP Champions",
+    OrdCount >= 2, "Loyal Repeaters",
+    OrdCount = 1, "One-Time Buyers",
+    "Inactive / New"
+)
+
+
+// ============================================================================
+// 3. DASHBOARD 1: EXECUTIVE SALES OVERVIEW MEASURES
+// ============================================================================
+
+Total Revenue = SUM(orders[total_revenue_gbp])
+
+Total Net Profit = SUM(orders[net_profit_gbp])
+
+Total Orders = DISTINCTCOUNT(orders[order_id])
+
+Profit Margin % = DIVIDE([Total Net Profit], [Total Revenue], 0)
+
+// --- Time Intelligence (MTD / QTD / YTD & Running Total) ---
+QTD Sales = CALCULATE([Total Revenue], DATESQTD(Calendar_Table[Date]))
+
+YTD Sales = CALCULATE([Total Revenue], DATESYTD(Calendar_Table[Date]))
+
+Running Total Sales = 
+VAR MaxDate = MAX(Calendar_Table[Date])
+RETURN
+CALCULATE(
+    [Total Revenue],
+    FILTER(ALLSELECTED(Calendar_Table), Calendar_Table[Date] <= MaxDate)
+)
+
+// --- MoM Growth & Dynamic KPI Reference Labels ---
+Revenue MoM % = 
+VAR LatestMonth = MONTH(MAX(orders[order_date]))
+VAR CurrRev = CALCULATE([Total Revenue], REMOVEFILTERS(Calendar_Table), Calendar_Table[Month_Number] = LatestMonth)
+VAR PrevRev = CALCULATE([Total Revenue], REMOVEFILTERS(Calendar_Table), Calendar_Table[Month_Number] = LatestMonth - 1)
+RETURN
+IF(ISBLANK(PrevRev) || PrevRev = 0, BLANK(), DIVIDE(CurrRev - PrevRev, PrevRev))
+
+Revenue MoM Label = 
+VAR Pct = [Revenue MoM %]
+RETURN
+IF(ISBLANK(Pct), "First Month", FORMAT(Pct, "+0.0%;-0.0%;0.0%") & " vs Last Month")
+
+Revenue Growth Color = IF([Revenue MoM %] >= 0, "#D4EDDA", "#F8D7DA")
+
+// --- Dynamic Chart Controls & Ranking ---
+Selected Metric Value = 
+VAR Choice = SELECTEDVALUE(Metric_Selector[Metric], "Revenue")
+RETURN
+SWITCH(
+    Choice,
+    "Revenue", [Total Revenue],
+    "Net Profit", [Total Net Profit],
+    "Orders", [Total Orders],
+    [Total Revenue]
+)
+
+Peak Month Color = 
+VAR CurrentVal = [Selected Metric Value]
+VAR MaxVal = MAXX(ALLSELECTED(Calendar_Table[Month_Name], Calendar_Table[Month_Number]), [Selected Metric Value])
+RETURN
+IF(CurrentVal = MaxVal, "#FF9900", "#007185")
+
+Category Share % (Dynamic) = 
+DIVIDE([Total Revenue], CALCULATE([Total Revenue], ALLSELECTED(products[category])), 0)
+
+Region Rank = 
+IF(
+    HASONEVALUE(customers[region]),
+    RANKX(ALLSELECTED(customers[region]), [Total Revenue], , DESC, DENSE)
+)
+
+Product Rank = 
+IF(
+    HASONEVALUE(products[product_name]),
+    RANKX(ALLSELECTED(products[product_name]), [Total Revenue], , DESC, DENSE)
+)
+
+
+// ============================================================================
+// 4. DASHBOARD 2: PRODUCT & CATEGORY PERFORMANCE MEASURES
+// ============================================================================
+
+Total Units Sold = SUM(orders[quantity])
+
+Return Rate % = 
+DIVIDE(
+    CALCULATE(COUNTROWS(orders), orders[order_status] = "Returned"),
+    COUNTROWS(orders),
+    0
+)
+
+Return Rate Color = IF([Return Rate %] <= 0.08, "#16A34A", "#DC2626")
+
+Returned Revenue Loss = 
+CALCULATE([Total Revenue], orders[order_status] = "Returned")
+
+Avg Discount % = DIVIDE(AVERAGE(orders[discount_pct]), 100, 0)
+
+Prime Day Avg Discount % = 
+CALCULATE([Avg Discount %], REMOVEFILTERS(Calendar_Table), Calendar_Table[Month_Number] = 7)
+
+Avg Customer Rating = AVERAGE(orders[customer_rating])
+
+Target Margin % = 0.55
+
+Product Profit Rank = 
+IF(
+    HASONEVALUE(products[product_name]),
+    RANKX(ALLSELECTED(products[product_name]), [Total Net Profit], , DESC, DENSE)
+)
+
+Brand Profit Share % = 
+DIVIDE([Total Net Profit], CALCULATE([Total Net Profit], ALLSELECTED(products[brand])), 0)
+
+
+// ============================================================================
+// 5. DASHBOARD 3: CUSTOMER & PRIME MEMBERSHIP ANALYTICS MEASURES
+// ============================================================================
+
+Total Active Customers = DISTINCTCOUNT(orders[customer_id])
+
+Total Registered Customers = COUNTROWS(customers)
+
+Average Order Value (AOV) = DIVIDE([Total Revenue], [Total Orders], 0)
+
+Customer Lifetime Value (CLV) = DIVIDE([Total Revenue], [Total Active Customers], 0)
+
+Prime Revenue = CALCULATE([Total Revenue], customers[is_prime_member] = "Yes")
+
+Prime Revenue Share % = DIVIDE([Prime Revenue], [Total Revenue], 0)
+
+Repeat Purchase Rate % = 
+VAR RepeatCust = COUNTROWS(FILTER(VALUES(orders[customer_id]), [Total Orders] > 1))
+RETURN
+DIVIDE(RepeatCust, [Total Active Customers], 0)
+
+Customer Spend Rank = 
+IF(
+    HASONEVALUE(customers[customer_id]),
+    RANKX(ALLSELECTED(customers), [Total Revenue], , DESC, DENSE)
+)
+
+Payment Method Share % = 
+DIVIDE([Total Orders], CALCULATE([Total Orders], ALLSELECTED(orders[payment_method])), 0)
+
+Segment Revenue Share % = 
+DIVIDE([Total Revenue], CALCULATE([Total Revenue], ALLSELECTED(customers[Customer Tier])), 0)
+
+
+// ============================================================================
+// 6. DASHBOARD 4: SHIPPING, OPERATIONS & PRIME DAY MEASURES
+// ============================================================================
+
+Total Shipping Fee Collected = SUM(orders[shipping_fee_gbp])
+
+Avg Shipping Fee (£) = AVERAGE(orders[shipping_fee_gbp])
+
+Free Shipping Rate % = 
+DIVIDE(CALCULATE([Total Orders], orders[shipping_fee_gbp] = 0), [Total Orders], 0)
+
+Delivered Orders Count = CALCULATE([Total Orders], orders[order_status] = "Delivered")
+
+Delivery Success Rate % = DIVIDE([Delivered Orders Count], [Total Orders], 0)
+
+Cancellation Rate % = 
+DIVIDE(CALCULATE(COUNTROWS(orders), orders[order_status] = "Cancelled"), COUNTROWS(orders), 0)
+
+Same Day Orders = CALCULATE([Total Orders], orders[shipping_mode] = "Same-Day")
+
+July Prime Day Revenue = 
+CALCULATE([Total Revenue], REMOVEFILTERS(Calendar_Table), Calendar_Table[Month_Number] = 7)
+
+Prime Day Revenue Contribution % = 
+DIVIDE([July Prime Day Revenue], CALCULATE([Total Revenue], ALLSELECTED(Calendar_Table)), 0)
+
+Prime Day Lift vs Avg Month % = 
+VAR AvgOtherMonths = 
+    CALCULATE(
+        AVERAGEX(VALUES(Calendar_Table[Month_Number]), [Total Revenue]),
+        REMOVEFILTERS(Calendar_Table),
+        Calendar_Table[Month_Number] <> 7
+    )
+RETURN
+DIVIDE([July Prime Day Revenue] - AvgOtherMonths, AvgOtherMonths, 0)
+
+Shipping Mode Rank = 
+IF(
+    HASONEVALUE(orders[shipping_mode]),
+    RANKX(ALLSELECTED(orders[shipping_mode]), [Total Orders], , DESC, DENSE)
+)
