@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="amazon-sales.png" alt="Amazon UK Marketplace Analytics Banner" width="100%"/>
+<img src="Amazon-sales.png" alt="Amazon UK Marketplace Analytics Banner" width="100%"/>
 
 # 📊 Amazon UK Marketplace Sales, Product & Customer Analytics
 ### End-to-End Business Intelligence & Advanced DAX Solution in Power BI
