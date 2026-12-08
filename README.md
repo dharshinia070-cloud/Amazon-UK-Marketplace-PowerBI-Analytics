@@ -1,4 +1,5 @@
-![Amazon UK Marketplace Analytics Banner](Amazon-Sales.png)
+![Amazon UK Marketplace Analytics Banner](<img width="1536" height="1024" alt="Amazon-Sales" src="https://github.com/user-attachments/assets/75f593e1-4731-44b6-a935-910ed6ac6cde" />
+)
 
 <div align="center">
 
