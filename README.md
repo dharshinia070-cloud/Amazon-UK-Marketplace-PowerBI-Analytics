@@ -13,6 +13,10 @@
 ---
 
 ## 📌 Executive Summary
+
+> 🎥 **Watch Live Interactive Dashboard Walkthrough:** [Click Here to View Demo on LinkedIn]([Paste_Your_LinkedIn_Post_Link_Here](https://lnkd.in/p/gkGyxRuN))
+
+
 This project delivers an **executive-grade, 4-page interactive Power BI Business Intelligence solution** analyzing **Amazon UK Marketplace** performance from **January to October 2026**. Built for leadership, category managers, and supply chain teams, the report transforms raw transactional records into actionable decisions across **gross revenue (£182.95K)**, **net profit (£100.84K)**, **July Prime Day promotional trade-offs**, **SKU return risks**, and **Prime subscription loyalty**.
 
 ---
